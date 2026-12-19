@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
 import { makeTextures, makePlayerTexture, loadLook, saveLook, LOOK_OPTIONS, txt, panel, UI, hex } from './art.js';
 
+const TEXT_KEYS = ['hair', 'clothes']; // shown as names; the rest are color swatches
 const ROWS = [
   ['Skin', 'skin'],
   ['Hair / Hat', 'hair'],
+  ['Clothes', 'clothes'],
   ['Hair color', 'hairColor'],
   ['Outfit', 'outfit'],
 ];
@@ -51,11 +53,11 @@ export class CustomizeScene extends Phaser.Scene {
 
     this.values = {};
     ROWS.forEach(([label, key], i) => {
-      const y = 158 + i * 30;
+      const y = 154 + i * 28;
       txt(this, 300, y, label, 12).setOrigin(0, 0.5);
       this.button(420, y, '<', () => this.change(key, -1));
       this.button(580, y, '>', () => this.change(key, 1));
-      this.values[key] = key === 'hair'
+      this.values[key] = TEXT_KEYS.includes(key)
         ? txt(this, 500, y, '', 11).setOrigin(0.5)
         : this.add.rectangle(500, y, 40, 14, 0xffffff).setStrokeStyle(2, hex(UI.border));
     });
@@ -101,7 +103,7 @@ export class CustomizeScene extends Phaser.Scene {
     makePlayerTexture(this, this.look);
     for (const [, key] of ROWS) {
       const v = LOOK_OPTIONS[key][this.look[key]];
-      if (key === 'hair') this.values[key].setText(v);
+      if (TEXT_KEYS.includes(key)) this.values[key].setText(v);
       else this.values[key].setFillStyle(Phaser.Display.Color.HexStringToColor(v).color);
     }
     this.nameLabel.setText(this.look.name);

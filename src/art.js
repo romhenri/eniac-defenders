@@ -120,7 +120,26 @@ const HEADWEAR = [
   { name: 'Goggles', oy: 0, rows: [...HAIR_TOP, '......KKKyyyyyKK', '......KKyBBWByKK', '......KKyBBBByKK', '........yyyyyy..'] },
 ];
 
+// Clothes are drawn over BODY from its torso row (16). U/u = outfit color; '.' keeps the base.
+const CLOTHES = [
+  { name: 'Work Shirt', oy: 16, rows: [] },
+  { name: 'Lab Coat', oy: 16, rows: [
+    '......KKUUUUUWWW', '.....KUUUUUUKWWW', '....KUUuKUUUKWWR', '....KUUuKUUUKWWR', '....KUUuKUUUKWWR',
+    '....KUUuKUUUKWWW', '....KSSsKUUUKWWW', '....KSSsKUUUKnnn', '.....KKKKUUUKVVV', '........KUUKVVK.', '........KKKKVVK.',
+  ] },
+  { name: 'Overalls', oy: 16, rows: [
+    '......KKWWUWWWWW', '.....KWWWWUWWWWW', '....KWWLKWUUUUUU', '....KWWLKWUUUUYU', '....KWWLKWUUUUUU',
+    '....KWWLKWUUUUUU', '....KSSsKUUUUUUU', '....KSSsKUUUUUUU', '.....KKKKUUUUUUU', '........KUUUUUK.',
+    '........KUUUUUK.', '........KuuuuuK.',
+  ] },
+  { name: 'Suit', oy: 16, rows: [
+    '......KKUUUUUKWW', '.....KUUUUUUUKWR', '....KUUuKUUUUKWR', '....KUUuKUUUUUKR', '....KUUuKUUUUUUK',
+    '....KUUuKUUUUUUU',
+  ] },
+];
+
 export const LOOK_OPTIONS = {
+  clothes: CLOTHES.map((c) => c.name),
   skin: ['#f5d0a9', '#e0ac69', '#c68642', '#8d5524', '#5c3a21', '#9fe0a0'],
   hair: HEADWEAR.map((h) => h.name),
   hairColor: ['#2b1d0e', '#6b3e1f', '#d9a441', '#c0392b', '#ecf0f1', '#8e44ad', '#2e86de'],
@@ -263,13 +282,14 @@ export function makePlayerTexture(scene, look) {
   };
   tex.context.clearRect(0, 0, 32, 32);
   draw(tex.context, BODY, pal);
+  draw(tex.context, CLOTHES[look.clothes], pal);
   draw(tex.context, HEADWEAR[look.hair], pal);
   tex.refresh();
 }
 
 const LOOK_KEY = 'eniac-defenders-look-v2'; // v2: new default look (goggles + beige)
 export function loadLook() {
-  const look = { name: 'Volt', skin: 0, hair: LOOK_OPTIONS.hair.indexOf('Goggles'), hairColor: 0, outfit: LOOK_OPTIONS.outfit.length - 1 };
+  const look = { name: 'Volt', clothes: LOOK_OPTIONS.clothes.indexOf('Lab Coat'), skin: 0, hair: LOOK_OPTIONS.hair.indexOf('Goggles'), hairColor: 0, outfit: LOOK_OPTIONS.outfit.length - 1 };
   try {
     const saved = JSON.parse(localStorage.getItem(LOOK_KEY)) || {};
     for (const k of Object.keys(LOOK_OPTIONS)) {
