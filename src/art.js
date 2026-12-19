@@ -124,8 +124,8 @@ const HEADWEAR = [
 const CLOTHES = [
   { name: 'Work Shirt', oy: 16, rows: [] },
   { name: 'Lab Coat', oy: 16, rows: [
-    '......KKUUUUUWWW', '.....KUUUUUUKWWW', '....KUUuKUUUKWWR', '....KUUuKUUUKWWR', '....KUUuKUUUKWWR',
-    '....KUUuKUUUKWWW', '....KSSsKUUUKWWW', '....KSSsKUUUKnnn', '.....KKKKUUUKVVV', '........KUUKVVK.', '........KKKKVVK.',
+    '......KKZZZZZUUU', '.....KZZZZZZKUUU', '....KZZzKZZZKUUR', '....KZZzKZZZKUUR', '....KZZzKZZZKUUR',
+    '....KZZzKZZZKUUU', '....KSSsKZZZKUUU', '....KSSsKZZZKnnn', '.....KKKKZZZKVVV', '........KZZKVVK.', '........KKKKVVK.',
   ] },
   { name: 'Overalls', oy: 16, rows: [
     '......KKWWUWWWWW', '.....KWWWWUWWWWW', '....KWWLKWUUUUUU', '....KWWLKWUUUUYU', '....KWWLKWUUUUUU',
@@ -279,6 +279,7 @@ export function makePlayerTexture(scene, look) {
     S: skin[look.skin], s: shade(skin[look.skin]),
     H: hairColor[look.hairColor], h: shade(hairColor[look.hairColor]),
     U: outfit[look.outfit], u: shade(outfit[look.outfit]),
+    Z: '#e2d2ac', z: shade('#e2d2ac'), // lab coat beige: fixed, the outfit color goes to the shirt
   };
   tex.context.clearRect(0, 0, 32, 32);
   draw(tex.context, BODY, pal);
@@ -287,9 +288,9 @@ export function makePlayerTexture(scene, look) {
   tex.refresh();
 }
 
-const LOOK_KEY = 'eniac-defenders-look-v2'; // v2: new default look (goggles + beige)
+const LOOK_KEY = 'eniac-defenders-look-v3'; // bumped when the default look changes
 export function loadLook() {
-  const look = { name: 'Volt', clothes: LOOK_OPTIONS.clothes.indexOf('Lab Coat'), skin: 0, hair: LOOK_OPTIONS.hair.indexOf('Goggles'), hairColor: 0, outfit: LOOK_OPTIONS.outfit.length - 1 };
+  const look = { name: 'Volt', clothes: LOOK_OPTIONS.clothes.indexOf('Lab Coat'), skin: 0, hair: LOOK_OPTIONS.hair.indexOf('Goggles'), hairColor: 1, outfit: LOOK_OPTIONS.outfit.indexOf('#ecf0f1') }; // brown hair, white shirt
   try {
     const saved = JSON.parse(localStorage.getItem(LOOK_KEY)) || {};
     for (const k of Object.keys(LOOK_OPTIONS)) {
