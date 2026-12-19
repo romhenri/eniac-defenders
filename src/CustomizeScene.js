@@ -29,9 +29,9 @@ export class CustomizeScene extends Phaser.Scene {
     panel(this, 60, 110, 180, 190);
     this.add.ellipse(150, 262, 90, 16, 0x000000, 0.4);
     this.preview = this.add.image(150, 200, 'player').setScale(4);
-    this.add.image(150, 216, 'gun').setScale(4);
+    this.previewGun = this.add.image(150, 216, 'gun').setScale(4);
     this.nameLabel = txt(this, 150, 124, '', 14, UI.green).setOrigin(0.5);
-    this.tweens.add({ targets: this.preview, y: 196, yoyo: true, repeat: -1, duration: 600, ease: 'Sine.inOut' });
+    this.tweens.add({ targets: [this.preview, this.previewGun], y: '-=4', yoyo: true, repeat: -1, duration: 600, ease: 'Sine.inOut' });
 
     // Name field: typed straight into the canvas so it stays pixel art
     panel(this, 285, 110, 330, 190);
