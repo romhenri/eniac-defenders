@@ -124,7 +124,7 @@ export const LOOK_OPTIONS = {
   skin: ['#f5d0a9', '#e0ac69', '#c68642', '#8d5524', '#5c3a21', '#9fe0a0'],
   hair: HEADWEAR.map((h) => h.name),
   hairColor: ['#2b1d0e', '#6b3e1f', '#d9a441', '#c0392b', '#ecf0f1', '#8e44ad', '#2e86de'],
-  outfit: ['#2e86de', '#c0392b', '#27ae60', '#8e44ad', '#e67e22', '#34495e', '#ecf0f1'],
+  outfit: ['#2e86de', '#c0392b', '#27ae60', '#8e44ad', '#e67e22', '#34495e', '#ecf0f1', '#d6c29a'], // last: scientist beige
 };
 
 function shade(hex, f = 0.72) {
@@ -267,9 +267,9 @@ export function makePlayerTexture(scene, look) {
   tex.refresh();
 }
 
-const LOOK_KEY = 'eniac-defenders-look';
+const LOOK_KEY = 'eniac-defenders-look-v2'; // v2: new default look (goggles + beige)
 export function loadLook() {
-  const look = { name: 'Volt', skin: 0, hair: 0, hairColor: 0, outfit: 0 };
+  const look = { name: 'Volt', skin: 0, hair: LOOK_OPTIONS.hair.indexOf('Goggles'), hairColor: 0, outfit: LOOK_OPTIONS.outfit.length - 1 };
   try {
     const saved = JSON.parse(localStorage.getItem(LOOK_KEY)) || {};
     for (const k of Object.keys(LOOK_OPTIONS)) {
