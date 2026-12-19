@@ -12,10 +12,11 @@ const game = new Phaser.Game({
   height: H,
   parent: 'game',
   pixelArt: true,
-  backgroundColor: '#0b0f1a',
-  dom: { createContainer: true },
+  backgroundColor: '#081226',
   scale: { mode: Phaser.Scale.NONE, zoom: zoom(), autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [CustomizeScene, GameScene],
 });
 
 addEventListener('resize', () => game.scale.setZoom(zoom()));
+
+if (import.meta.env.DEV) window.game = game; // console/test access in dev only

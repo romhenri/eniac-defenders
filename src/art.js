@@ -1,3 +1,5 @@
+import Phaser from 'phaser';
+
 // All art is defined here as pixel strings and drawn to canvas textures at load time.
 // Sprite rows are the LEFT half (16 px, right-aligned to the center line) and get
 // mirrored, unless `full: true` (rows are 32 px wide). Missing rows are padded.
@@ -7,10 +9,16 @@ const PAL = {
   L: '#c8ccd2', G: '#8a8f98', g: '#4a4f58', C: '#e08a3a', c: '#8a4a1e', R: '#e03c3c',
   r: '#8a1f1f', P: '#9b59ff', p: '#5a2a9a', N: '#8a5a30', n: '#4a2a14', T: '#d8c08a',
   t: '#9a8050', E: '#3fbf5a', e: '#1f6a30', O: '#ff9a3c', M: '#7a2a2a', V: '#34406a',
-  X: '#3a2a1a', Q: '#3a2f4a',
+  X: '#3a2a1a', Q: '#3a2f4a', w: '#cfe8ff',
 };
 
 const SPRITES = {
+  // drawn behind ant, roach and beetle so every bug flies
+  wings: { oy: 7, rows: [
+    '.........KKK....', '.......KKwwwK...', '.....KKwwwwwwK..', '....KwwwwwwwwwK.',
+    '...KwwwwwwwwwwK.', '...KwwwwwwwwwwwK', '....KwwwwwwwwwwK', '.....KKwwwwwwwwK',
+    '.......KKKwwwwwK', '..........KKKKK.',
+  ] },
   ant: { rows: [
     'K....', '.K...', '..K..', '..KKK', '.KNNN', '.KNWN', '.KNNN', 'K.KKK', '.K.KK',
     '..KNN', 'KKKNN', '..KNN', 'KKKNN', '..KKK', '...KK', '..KKK', '.KNNN', 'KNNNN',
@@ -148,33 +156,22 @@ function canvasTex(scene, key, w, h, paint) {
 // Deterministic tiny RNG so the procedural tiles look the same every load.
 function rng(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 
+// Machine-room floor: large beveled terrazzo tiles in the game's navy palette.
+// v0-v3 change fleck seed and tone; v2 adds a hairline crack, v3 a worn patch.
 function floorTile(ctx, v) {
   const r = rng(v * 7919 + 13);
-  ctx.fillStyle = '#1d4d34'; ctx.fillRect(0, 0, 32, 32);
-  for (let i = 0; i < 46; i++) {
-    ctx.fillStyle = r() < 0.5 ? '#18422c' : '#22583c';
-    ctx.fillRect((r() * 32) | 0, (r() * 32) | 0, 1, 1);
+  const base = ['#323a4d', '#2f3749', '#343d51', '#30384a'][v];
+  ctx.fillStyle = base; ctx.fillRect(0, 0, 32, 32);
+  for (let i = 0; i < 70; i++) { // terrazzo flecks
+    const c = r();
+    ctx.fillStyle = c < 0.45 ? '#2a3141' : c < 0.85 ? '#3b4459' : c < 0.97 ? '#4a5570' : '#6a7896';
+    ctx.fillRect(1 + ((r() * 30) | 0), 1 + ((r() * 30) | 0), 1, 1);
   }
-  const via = (x, y) => { ctx.fillStyle = '#d9a441'; ctx.fillRect(x - 1, y - 1, 3, 3); ctx.fillStyle = '#123322'; ctx.fillRect(x, y, 1, 1); };
-  ctx.fillStyle = '#9a7430';
-  if (v === 1) { const y = 8 + ((r() * 16) | 0); ctx.fillRect(0, y, 18, 1); via(19, y); }
-  if (v === 2) { const x = 8 + ((r() * 16) | 0); ctx.fillRect(x, 0, 1, 14); ctx.fillRect(x, 14, 8, 1); via(x + 9, 14); }
-  if (v === 3) { // small chip with pins
-    ctx.fillStyle = '#c8ccd2';
-    for (let i = 0; i < 4; i++) { ctx.fillRect(11 + i * 3, 10, 1, 2); ctx.fillRect(11 + i * 3, 20, 1, 2); }
-    ctx.fillStyle = '#15151c'; ctx.fillRect(10, 12, 12, 8);
-    ctx.fillStyle = '#3a3a48'; ctx.fillRect(11, 13, 2, 1);
-  }
-}
-
-function busTile(ctx) {
-  ctx.fillStyle = '#2d323c'; ctx.fillRect(0, 0, 32, 32);
-  ctx.fillStyle = '#363c48';
-  for (let y = 2; y < 32; y += 4) ctx.fillRect(0, y, 32, 1);
-  ctx.fillStyle = '#252932';
-  for (let x = 0; x < 32; x += 8) ctx.fillRect(x, 0, 1, 32);
-  ctx.fillStyle = '#59606e';
-  [[3, 3], [28, 3], [3, 28], [28, 28]].forEach(([x, y]) => ctx.fillRect(x, y, 1, 1));
+  if (v === 2) { ctx.fillStyle = '#242a38'; let x = 9 + ((r() * 10) | 0); for (let y = 4; y < 24; y++) { ctx.fillRect(x, y, 1, 1); if (r() < 0.35) x += r() < 0.5 ? 1 : -1; } }
+  if (v === 3) { ctx.fillStyle = 'rgba(120,140,180,0.08)'; ctx.fillRect(8, 9, 14, 11); ctx.fillRect(10, 7, 9, 15); }
+  ctx.fillStyle = '#434d64'; ctx.fillRect(1, 1, 30, 1); ctx.fillRect(1, 1, 1, 30); // bevel light
+  ctx.fillStyle = '#262c3a'; ctx.fillRect(1, 30, 30, 1); ctx.fillRect(30, 1, 1, 30); // bevel shadow
+  ctx.fillStyle = '#161a24'; ctx.fillRect(0, 0, 32, 1); ctx.fillRect(0, 0, 1, 32); // grout
 }
 
 const FONT = {
@@ -223,7 +220,7 @@ function eniacTex(ctx) {
   }
   // header with lettering
   ctx.fillStyle = '#0d0d12'; ctx.fillRect(0, 0, 128, 11);
-  ctx.fillStyle = '#ffd23f';
+  ctx.fillStyle = UI.green;
   let cx = 46;
   for (const ch of 'ENIAC') {
     FONT[ch].forEach((row, y) => [...row].forEach((b, x) => { if (b === '1') ctx.fillRect(cx + x * 2, 1 + y * 2 - 1, 2, 2); }));
@@ -235,9 +232,22 @@ export function makeTextures(scene) {
   if (scene.textures.exists('ant')) return;
   for (const [key, def] of Object.entries(SPRITES)) canvasTex(scene, key, 32, 32, (ctx) => draw(ctx, def));
   for (let v = 0; v < 4; v++) canvasTex(scene, `floor${v}`, 32, 32, (ctx) => floorTile(ctx, v));
-  canvasTex(scene, 'bus', 32, 32, busTile);
   canvasTex(scene, 'eniac', 128, 96, eniacTex);
   canvasTex(scene, 'spark', 2, 2, (ctx) => { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 2, 2); });
+  canvasTex(scene, 'drone', 12, 8, (ctx) => {
+    ctx.fillStyle = '#c8ccd2'; ctx.fillRect(0, 0, 5, 1); ctx.fillRect(7, 0, 5, 1); // rotors
+    ctx.fillStyle = '#4a4f58'; ctx.fillRect(2, 1, 1, 2); ctx.fillRect(9, 1, 1, 2);
+    ctx.fillStyle = '#8a8f98'; ctx.fillRect(2, 3, 8, 4);
+    ctx.fillStyle = '#3ee87a'; ctx.fillRect(5, 4, 2, 2);
+    ctx.fillStyle = '#1a1a2e'; ctx.fillRect(2, 7, 8, 1);
+  });
+  canvasTex(scene, 'mine', 10, 6, (ctx) => {
+    ctx.fillStyle = '#1a1a2e'; ctx.fillRect(1, 1, 8, 5); ctx.fillRect(0, 2, 10, 3);
+    ctx.fillStyle = '#4a4f58'; ctx.fillRect(2, 1, 6, 1);
+    ctx.fillStyle = '#3ee87a'; ctx.fillRect(4, 2, 2, 2);
+  });
+  makeFont(scene);
+  makeIcons(scene);
 }
 
 // Palette-swap + layer the character into the 'player' canvas texture (redrawn in place).
@@ -271,8 +281,150 @@ export function loadLook() {
 }
 export const saveLook = (look) => localStorage.setItem(LOOK_KEY, JSON.stringify(look));
 
-export const txt = (scene, x, y, s, size = 10, color = '#e8f4ff', stroke = 2) =>
-  scene.add.text(x, y, s, {
-    fontFamily: 'monospace', fontSize: `${size}px`, fontStyle: 'bold', color,
-    stroke: '#05070d', strokeThickness: stroke,
+// ---------- upgrade icons: 10x10 pictograms on a 14x14 frame in the kind's color ----------
+export const KIND_COLORS = { trait: '#ff9a3c', stat: '#3ee87a', gun: '#5ab4ff', gear: '#b48cff' };
+const ICON_PAL = {
+  K: '#1a1a2e', W: '#ffffff', G: '#3ee87a', g: '#1c7a45', B: '#5ab4ff', b: '#1e6fb8', Y: '#ffd23f',
+  y: '#b8862a', R: '#e03c3c', r: '#8a1f1f', P: '#b48cff', L: '#c8ccd2', D: '#8a8f98', N: '#8a5a30', T: '#d8c08a',
+};
+const ICONS = {
+  trait: {
+    glass: ['.......BW.', '......BWB.', '.....BWB..', '....BWB...', '...BWR....', '..KBR.....', '.KDDK.....', 'KDDDDK....', 'KDDDDK....', '.KKKK.....'],
+    pacifist: ['.......G..', '..BB..GGG.', '.BWBB.GGG.', '..BB...G..', '..DD...G..', '..DD......', '..DD......', '.DDDD.....', 'KKKKKK....'],
+    lonewolf: ['.K......K.', '.KD....DK.', '.KDD..DDK.', '.KDDDDDDK.', 'KDDYDDYDDK', 'KDDDDDDDDK', '.KDDDDDDK.', '..KDLLDK..', '...KDDK...', '....KK....'],
+    overclock: ['..KKKKK...', '.KWWWWWK..', 'KWWWKWWWK.', 'KWWWKWWWK.', 'KWWWKKWWK.', 'KWWWWWWYY.', '.KWWWWYY..', '..KKKYYYY.', '.....YY...', '....Y.....'],
+    baron: ['...KKKK...', '...KKKK...', '...KKKK...', '...KKKK...', '...RRRR...', '.KKKKKKKK.', '..........', '...YYYY...', '..YyYYyY..', '...YYYY...'],
+    juggernaut: ['...DDDD...', '..DLLLLD..', '.DLDDDDLD.', '.DLDDDDLD.', '.DKKKKKKD.', '.DKBKKBKD.', '.DLDDDDLD.', '.DLLDDLLD.', '..DD..DD..'],
+    blitz: ['......YYY.', '.....YYY..', 'LL..YYY...', '...YYYYYY.', 'LL....YYY.', '.....YYY..', 'LL..YYY...', '...YYY....', '...YY.....', '..Y.......'],
+    fortress: ['.D.D..D.D.', '.DDD..DDD.', '.DLD..DLD.', '.DLDDDDLD.', '.DLLLLLLD.', '.DLLKKLLD.', '.DLLKKLLD.', '.DLLKKLLD.', '.DDDDDDDD.'],
+    vampire: ['....R.....', '...RR.....', '...RRR....', '..RRRRR...', '..RWRRR...', '.RRWRRRR..', '.RRRRRRR..', '.rRRRRRr..', '..rRRRr...', '...rrr....'],
+    martyr: ['..YYYYY...', '.Y.....Y..', '..YYYYY...', '.RR...RR..', 'RRRR.RRRR.', 'RRRRRRRRR.', '.RRRRRRR..', '..RRRRR...', '...RRR....', '....R.....'],
+    gambler: ['.KKKKKKKK.', 'KWWWWWWWWK', 'KWKWWWWKWK', 'KWWWWWWWWK', 'KWWWKKWWWK', 'KWWWKKWWWK', 'KWWWWWWWWK', 'KWKWWWWKWK', 'KWWWWWWWWK', '.KKKKKKKK.'],
+    greed: ['...KKKK...', '....NN....', '...KNNK...', '..NNNNNN..', '.NNNYYNNN.', '.NNYNNNNN.', '.NNNYYNNN.', '.NNNNNYNN.', '.NNYYYNNN.', '..NNNNNN..'],
+  },
+  stat: {
+    hp: ['..........', '.RR...RR..', 'RWRR.RRRR.', 'RWRRRRRRR.', 'RRRRRRRRR.', '.RRRRRRR..', '..RRRRR...', '...RRR....', '....R.....'],
+    speed: ['..........', 'G...G.....', 'GG..GG....', '.GG..GG...', '..GG..GG..', '..GG..GG..', '.GG..GG...', 'GG..GG....', 'G...G.....'],
+    dmg: ['.....YYY..', '....YYY...', '...YYY....', '..YYYYYY..', '.....YYY..', '....YYY...', '...YYY....', '..YYY.....', '..YY......', '..Y.......'],
+    rate: ['..........', 'Y..Y..Y...', 'YY.YY.YY..', '.YY.YY.YY.', 'YY.YY.YY..', 'Y..Y..Y...', '..........', 'GGGGGGGG..', '.GGGGGG...'],
+    magnet: ['..RRRRRR..', '.RRRRRRRR.', 'RRR....RRR', 'RR......RR', 'RR......RR', 'RR......RR', 'LL......LL', 'LL......LL'],
+    salvage: ['....YY....', '.Y.YYYY.Y.', '..YYYYYY..', '.YYYKKYYY.', 'YYYK..KYYY', 'YYYK..KYYY', '.YYYKKYYY.', '..YYYYYY..', '.Y.YYYY.Y.', '....YY....'],
+    tdmg: ['...BB.....', '..BWBB....', '...BB.....', '...DD..Y..', '...DD.YY..', '...DD.YYY.', '...DD..YY.', '..DDDD.Y..', '.KKKKKK...'],
+    trange: ['.B......B.', 'B..BBBB..B', 'B.B....B.B', '..B.DD.B..', '....DD....', '....DD....', '....DD....', '...DDDD...', '..KKKKKK..'],
+    tcost: ['......KK..', '.....KYYK.', '....KYYYK.', '...KYYKYK.', '..KYYYYK..', '.KYYYYK...', 'KYYYYK....', '.KYYK.....', '..KK......'],
+    regen: ['...GGGG...', '...GWWG...', '...GWWG...', 'GGGGWWGGGG', 'GWWWWWWWWG', 'GWWWWWWWWG', 'GGGGWWGGGG', '...GWWG...', '...GWWG...', '...GGGG...'],
+    armor: ['.BBBBBBBB.', 'BWWBBBBBBB', 'BWBBBBBBBB', 'BBBBBBBBBB', 'BBBBBBBBBB', '.BBBBBBBB.', '.bBBBBBBb.', '..bBBBBb..', '...bBBb...', '....bb....'],
+    casing: ['KKKKKKK...', 'KTTTTTK...', 'KTRYGTK...', 'KTTTTTK...', 'KTRYGTKG..', 'KTTTTTGGG.', 'KTTTTTKG..', 'KTTTTTK...', 'KKKKKKK...'],
+  },
+  gun: {
+    shotgun: ['.......Y..', '.....YY...', '...YY.....', 'DDDYYYYYYY', 'DDDKK.....', '.DK.YY....', '.DK...YY..', '.......Y..'],
+    rail: ['..........', '..........', '..........', 'DDDDGGGGGG', 'DLLDWWWWWW', 'DDDDGGGGGG', '.DK.......', '.DK.......'],
+    mortar: ['....GGG...', '...GWWGG..', '...GWGGG..', '...GGGGG..', '....GGG...', '..........', '.D......G.', '..D....G..', '...DDGG...', '.DDDDD....'],
+    minigun: ['..........', 'DDDDDDDDD.', 'LLLLLLLLL.', 'DDDDDDDDD.', 'LLLLLLLLL.', 'DDDDDDDDD.', '.KKK......', '.KK.......', '.K........'],
+    nova: ['....G.....', '.G..G..G..', '..GGGGG...', '..GWWWG...', 'GGGWWWGGG.', '..GWWWG...', '..GGGGG...', '.G..G..G..', '....G.....'],
+    seeker: ['....R.....', '..RRRRR...', '.R..R..R..', '.R..R..R..', 'RRRRRRRRR.', '.R..R..R..', '.R..R..R..', '..RRRRR...', '....R.....'],
+  },
+  gear: {
+    drone: ['..........', 'LLLL..LLLL', '..D....D..', '..DDDDDD..', '.DDDGGDDD.', '.DDDGGDDD.', '..KKKKKK..'],
+    shield: ['...BBBB...', '..B....B..', '.B..WW..B.', 'B..WGGW..B', 'B..WGGW..B', 'B...WW...B', '.B......B.', '..B....B..', '...BBBB...'],
+    boots: ['.......Y..', '.NNN..YY..', '.NNN.YYYY.', '.NNN...YY.', '.NNN..YY..', '.NNNN.Y...', '.NNNNNN...', '.NNNNNNN..', 'KKKKKKKK..'],
+    repair: ['......L.L.', '......L.L.', '......LLL.', '.....LLL..', '....LLL...', '...LLL....', '..LLL.....', '.LLL......', 'LLL.......', '.L........'],
+    mines: ['..........', '..........', '...KKKK...', '.KKDDDDKK.', 'KDDDGGDDDK', 'KDDDGGDDDK', '.KKKKKKKK.'],
+    stun: ['....Y.....', '...YYY....', 'YYYYYYYY..', '.YYYYYY...', '..YYYY....', '.YY..YY...', '.Y....Y...', '.......P..', '..P..PPP..', '.PPP..P...'],
+  },
+};
+
+function makeIcons(scene) {
+  for (const [kind, set] of Object.entries(ICONS)) for (const [id, rows] of Object.entries(set)) {
+    canvasTex(scene, `up_${id}`, 14, 14, (ctx) => {
+      ctx.fillStyle = UI.bg; ctx.fillRect(1, 1, 12, 12);
+      ctx.fillStyle = KIND_COLORS[kind];
+      ctx.fillRect(2, 0, 10, 1); ctx.fillRect(2, 13, 10, 1); ctx.fillRect(0, 2, 1, 10); ctx.fillRect(13, 2, 1, 10);
+      ctx.fillRect(1, 1, 1, 1); ctx.fillRect(12, 1, 1, 1); ctx.fillRect(1, 12, 1, 1); ctx.fillRect(12, 12, 1, 1);
+      const top = Math.floor((10 - rows.length) / 2);
+      rows.forEach((row, y) => [...row.padEnd(10, '.').slice(0, 10)].forEach((c, x) => {
+        if (c === '.') return;
+        ctx.fillStyle = ICON_PAL[c]; ctx.fillRect(2 + x, 2 + top + y, 1, 1);
+      }));
+    });
+  }
+}
+
+// ---------- UI: green + dark blue identity, all pixel art ----------
+export const UI = {
+  green: '#3ee87a', greenDark: '#1c7a45', bg: '#081226', panel: '#0d1c38', border: '#21417a',
+  text: '#dcf3e6', muted: '#7d98bd', red: '#ff5a5a', sky: '#5ab4ff',
+};
+export const hex = (c) => parseInt(c.slice(1), 16);
+
+// 5x7 pixel font. Lowercase reuses the uppercase glyphs.
+const GLYPHS = {
+  A: '.###. #...# #...# ##### #...# #...# #...#', B: '####. #...# #...# ####. #...# #...# ####.',
+  C: '.###. #...# #.... #.... #.... #...# .###.', D: '####. #...# #...# #...# #...# #...# ####.',
+  E: '##### #.... #.... ####. #.... #.... #####', F: '##### #.... #.... ####. #.... #.... #....',
+  G: '.###. #...# #.... #.### #...# #...# .####', H: '#...# #...# #...# ##### #...# #...# #...#',
+  I: '.###. ..#.. ..#.. ..#.. ..#.. ..#.. .###.', J: '..### ...#. ...#. ...#. ...#. #..#. .##..',
+  K: '#...# #..#. #.#.. ##... #.#.. #..#. #...#', L: '#.... #.... #.... #.... #.... #.... #####',
+  M: '#...# ##.## #.#.# #.#.# #...# #...# #...#', N: '#...# #...# ##..# #.#.# #..## #...# #...#',
+  O: '.###. #...# #...# #...# #...# #...# .###.', P: '####. #...# #...# ####. #.... #.... #....',
+  Q: '.###. #...# #...# #...# #.#.# #..#. .##.#', R: '####. #...# #...# ####. #.#.. #..#. #...#',
+  S: '.###. #...# #.... .###. ....# #...# .###.', T: '##### ..#.. ..#.. ..#.. ..#.. ..#.. ..#..',
+  U: '#...# #...# #...# #...# #...# #...# .###.', V: '#...# #...# #...# #...# #...# .#.#. ..#..',
+  W: '#...# #...# #...# #.#.# #.#.# #.#.# .#.#.', X: '#...# #...# .#.#. ..#.. .#.#. #...# #...#',
+  Y: '#...# #...# .#.#. ..#.. ..#.. ..#.. ..#..', Z: '##### ....# ...#. ..#.. .#... #.... #####',
+  0: '.###. #...# #..## #.#.# ##..# #...# .###.', 1: '..#.. .##.. ..#.. ..#.. ..#.. ..#.. .###.',
+  2: '.###. #...# ....# ...#. ..#.. .#... #####', 3: '##### ...#. ..#.. ...#. ....# #...# .###.',
+  4: '...#. ..##. .#.#. #..#. ##### ...#. ...#.', 5: '##### #.... ####. ....# ....# #...# .###.',
+  6: '..##. .#... #.... ####. #...# #...# .###.', 7: '##### ....# ...#. ..#.. .#... .#... .#...',
+  8: '.###. #...# #...# .###. #...# #...# .###.', 9: '.###. #...# #...# .#### ....# ...#. .##..',
+  '!': '..#.. ..#.. ..#.. ..#.. ..#.. ..... ..#..', '?': '.###. #...# ....# ...#. ..#.. ..... ..#..',
+  '.': '..... ..... ..... ..... ..... ..... ..#..', ',': '..... ..... ..... ..... ..... ..#.. .#...',
+  ':': '..... ..#.. ..... ..... ..... ..#.. .....', ';': '..... ..#.. ..... ..... ..... ..#.. .#...',
+  "'": '..#.. ..#.. ..... ..... ..... ..... .....', '"': '.#.#. .#.#. ..... ..... ..... ..... .....',
+  '-': '..... ..... ..... .###. ..... ..... .....', '+': '..... ..#.. ..#.. ##### ..#.. ..#.. .....',
+  '/': '....# ....# ...#. ..#.. .#... #.... #....', '(': '...#. ..#.. .#... .#... .#... ..#.. ...#.',
+  ')': '.#... ..#.. ...#. ...#. ...#. ..#.. .#...', '[': '.###. .#... .#... .#... .#... .#... .###.',
+  ']': '.###. ...#. ...#. ...#. ...#. ...#. .###.', '<': '...#. ..#.. .#... #.... .#... ..#.. ...#.',
+  '>': '.#... ..#.. ...#. ....# ...#. ..#.. .#...', '=': '..... ..... ##### ..... ##### ..... .....',
+  '%': '##..# ##..# ...#. ..#.. .#... #..## #..##', _: '..... ..... ..... ..... ..... ..... #####',
+  '#': '.#.#. .#.#. ##### .#.#. ##### .#.#. .#.#.', '*': '..... #.#.# .###. ##### .###. #.#.# .....',
+  '&': '.##.. #..#. #.#.. .#... #.#.# #..#. .##.#', ' ': '..... ..... ..... ..... ..... ..... .....',
+};
+const FONT_CHARS = Object.keys(GLYPHS).join('') + 'abcdefghijklmnopqrstuvwxyz';
+const GW = 7, GH = 9; // 5x7 glyph + 1 px dark outline all round
+
+function makeFont(scene) {
+  canvasTex(scene, 'pxfont', GW * FONT_CHARS.length, GH, (ctx) => {
+    [...FONT_CHARS].forEach((ch, i) => {
+      const rows = GLYPHS[ch.toUpperCase()].split(' ');
+      const on = (x, y) => rows[y]?.[x] === '#';
+      for (let y = -1; y <= 7; y++) for (let x = -1; x <= 5; x++) {
+        let edge = false;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) edge ||= on(x + dx, y + dy);
+        if (!edge && !on(x, y)) continue;
+        ctx.fillStyle = on(x, y) ? '#ffffff' : '#050b18';
+        ctx.fillRect(i * GW + 1 + x, 1 + y, 1, 1);
+      }
+    });
   });
+  scene.cache.bitmapFont.add('px', Phaser.GameObjects.RetroFont.Parse(scene, {
+    image: 'pxfont', width: GW, height: GH, chars: FONT_CHARS, charsPerRow: FONT_CHARS.length,
+    spacing: { x: 0, y: 0 }, offset: { x: 0, y: 0 }, lineSpacing: 0,
+  }));
+}
+
+// Pixel text. `size` keeps the old font-size feel and maps to an integer scale (9 px per step).
+// White glyphs are tinted, so the dark outline survives any color.
+export const txt = (scene, x, y, s, size = 10, color = UI.text) =>
+  scene.add.bitmapText(x, y, 'px', s).setLetterSpacing(-1)
+    .setScale(size <= 12 ? 1 : size <= 20 ? 2 : 4).setTint(hex(color));
+
+// Chamfered pixel panel drawn at (x, y); move it later with setPosition.
+export function panel(scene, x, y, w, h, border = UI.border, fill = UI.panel, alpha = 0.92) {
+  const g = scene.add.graphics().setPosition(x, y);
+  if (alpha) g.fillStyle(hex(fill), alpha).fillRect(1, 1, w - 2, h - 2);
+  g.fillStyle(hex(border))
+    .fillRect(2, 0, w - 4, 1).fillRect(2, h - 1, w - 4, 1).fillRect(0, 2, 1, h - 4).fillRect(w - 1, 2, 1, h - 4)
+    .fillRect(1, 1, 1, 1).fillRect(w - 2, 1, 1, 1).fillRect(1, h - 2, 1, 1).fillRect(w - 2, h - 2, 1, 1);
+  return g;
+}
